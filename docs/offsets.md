@@ -1,6 +1,6 @@
 # Offsets (runtime-calibrated, recorded for reference)
 
-The mod **discovers** all of these at runtime (`ue/objects.cpp`, `ue/reflection.cpp`) and logs them on every start. The values below were observed on CL 29795 (exe SHA-256 `BFE69D10…88CA876C4`) on 2026-12-11. They are for humans and offline tools only; the code never hardcodes them.
+The mod **discovers** all of these at runtime (`ue/objects.rs`, `ue/reflection.rs`) and logs them on every start. The values below were observed on CL 29795 (exe SHA-256 `BFE69D10…88CA876C4`) on 2026-12-11. They are for humans and offline tools only; the code never hardcodes them.
 
 ## Globals (RVA from exe base)
 | Global | RVA | Notes |
@@ -33,7 +33,7 @@ to COLLIDE_MAX. Resolve COLLIDE_NoCollision by name at runtime. Actor.SetCollisi
 and PrimitiveComponent.SetTraceBlocking both have iNative 0. Actor.SetCollision is 262. SetCollisionType has NumParms=1 and ParmsSize=1 (no DWORD padding).
 
 ## UFunction (after UStruct)
-Derived 2026-12-11 by reading `Engine.Actor.Spawn`, `SkeletalMeshComponent.SetSkeletalMesh` and `Actor.XSetLocalLocationAndMoveActor` live with ReadProcessMemory and matching each against its reflected parameters (NumParms/ParmsSize/ReturnValueOffset all matched). Used in `game/call.cpp`, which re-checks NumParms/ParmsSize per function before trusting iNative.
+Derived 2026-12-11 by reading `Engine.Actor.Spawn`, `SkeletalMeshComponent.SetSkeletalMesh` and `Actor.XSetLocalLocationAndMoveActor` live with ReadProcessMemory and matching each against its reflected parameters (NumParms/ParmsSize/ReturnValueOffset all matched). Used in `game/call.rs`, which re-checks NumParms/ParmsSize per function before trusting iNative.
 | Field | Offset | Notes |
 |---|---|---|
 | FunctionFlags | +0x70 | 0x400 = FUNC_Native |

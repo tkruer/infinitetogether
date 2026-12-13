@@ -81,18 +81,26 @@ If it feels laggy, run `tailscale ping <host>`. A result that says "via DERP" me
 
 ## Build
 
-Requirements: Windows, **Visual Studio 2022** (MSVC v143, "Desktop development with C++") and
-**CMake ≥ 3.24**. The mod is **32-bit**, because the game is.
+The mod is written in Rust. Requirements: Windows,
+[rustup](https://rustup.rs) and the **Visual Studio 2022** build tools ("Desktop development with
+C++": the MSVC linker, the Windows SDK, and `cl` for the vendored Dear ImGui). The mod is
+**32-bit**, because the game is. `rust-toolchain.toml` pins Rust 1.97.1 and the
+`i686-pc-windows-msvc` target, and rustup installs both on the first build.
 
 ```powershell
-cmake -S . -B build -G "Visual Studio 17 2022" -A Win32
-cmake --build build --config Release
-ctest --test-dir build -C Release          # unit tests
+cargo build --release                      # the DLL
+cargo test --workspace                     # unit tests (interpolation, crash logging, protocol)
+cargo clippy --workspace --all-targets     # lints
 ```
 
-Output: `build\Release\dinput8.dll`. Dependencies are fetched by CMake at pinned versions:
-[MinHook](https://github.com/TsudaKageyu/minhook), [Dear ImGui](https://github.com/ocornut/imgui)
-and [ENet](https://github.com/lsalzman/enet).
+Output: `target\i686-pc-windows-msvc\release\dinput8.dll` (+ `dinput8.pdb`), with a static
+CRT. Dependencies are crates pinned to exact versions (`Cargo.lock` is committed):
+[`windows`](https://github.com/microsoft/windows-rs),
+[`minhook`](https://crates.io/crates/minhook) (builds [MinHook](https://github.com/TsudaKageyu/minhook)),
+[`rusty_enet`](https://github.com/jabuwu/rusty_enet) (ENet 1.3.18 in Rust, same wire format)
+and [`cc`](https://crates.io/crates/cc). [Dear ImGui](https://github.com/ocornut/imgui) 1.91.5
+is vendored in `third_party/imgui` and reached through a small C shim (`src/ui/imgui_shim.cpp`).
+The fake test peer is `cargo run --release -p fakepeer -- host` (or `join <ip>`).
 
 ```powershell
 .\scripts\install.ps1      # install into the game (optional: -GameDir "D:\...\BioShock Infinite")
@@ -124,17 +132,20 @@ and [ENet](https://github.com/lsalzman/enet).
 
 ```
 src/loader   proxy exports, DllMain → init thread
-src/core     logging, SHA-256, pattern scanner, hooks (MinHook), crash logging, version
-src/ui       D3D11 Present hook, input blocking, ImGui overlay
+src/core     logging, SHA-256, pattern scanner, hooks (MinHook), crash logging, ini
+src/ui       D3D11 Present hook, input blocking, ImGui overlay (+ imgui_shim.cpp, the C bridge)
 src/ue       UE3 names/objects, reflection, safe memory reads, dumpers
 src/game     player state, calling game functions, the other player's character
-src/net      ENet transport and protocol
-tests        unit tests (interpolation, crash logging)
+src/version.rs  mod version and the verified game exe hash
+net          ENet transport and protocol (crate it-net, shared with fakepeer)
 tools/fakepeer  a stand-alone test peer that hosts/joins and simulates a moving player
 tools/recon  read-only Python tools for reverse engineering (live process inspector, scanners)
+third_party  vendored Dear ImGui 1.91.5 (MIT)
 scripts      install / uninstall / firewall / package
 docs         every signature and how it was derived; field offsets
 ```
+
+Unit tests sit next to the code they test (`#[cfg(test)]` modules).
 
 Contributor conventions (hard rules, code style, test tips) are in [CLAUDE.md](CLAUDE.md).
 
@@ -146,8 +157,9 @@ Contributor conventions (hard rules, code style, test tips) are in [CLAUDE.md](C
 
 ## License
 
-[MIT](LICENSE). This covers the code in this repository only. The libraries CMake downloads
-keep their own licenses: MinHook is BSD-2-Clause, Dear ImGui and ENet are MIT. BioShock
+[MIT](LICENSE). This covers the code in this repository only. Third-party code keeps its own
+license: MinHook is BSD-2-Clause, Dear ImGui (vendored) and ENet are MIT, and the Rust crates
+are MIT or MIT/Apache-2.0. BioShock
 Infinite and its files are not covered and are not included.
 
 ## Disclaimer

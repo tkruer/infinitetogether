@@ -1,0 +1,7 @@
+# Pinned so every machine builds with the same compiler (the CMake build pinned MSVC v143).
+# rustup installs this toolchain and the 32-bit Windows target automatically.
+[toolchain]
+channel = "1.97.1"
+targets = ["i686-pc-windows-msvc"]
+components = ["clippy", "rustfmt"]
+profile = "minimal"

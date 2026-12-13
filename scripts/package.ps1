@@ -1,18 +1,20 @@
 <#
-  Builds Release and makes dist\InfiniteTogether-<version>.zip for the other player's PC:
+  Runs `cargo build --release` and makes dist\InfiniteTogether-<version>.zip for the other player's PC:
   the DLL + PDB, the install / uninstall / firewall scripts, double-click .cmd wrappers and
   README.txt. Prints the SHA-256 of the DLL and the zip so both PCs can be compared.
 #>
-param([string]$CMake = 'C:\Program Files\CMake\bin\cmake.exe')
+param([string]$Cargo = 'cargo')
 $ErrorActionPreference = 'Stop'
 $root = Resolve-Path (Join-Path $PSScriptRoot '..')
 
-& $CMake --build (Join-Path $root 'build') --config Release
+Push-Location $root
+try { & $Cargo build --release } finally { Pop-Location }
 if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
 
-$ver = [regex]::Match((Get-Content (Join-Path $root 'src\core\version.h') -Raw),
-                      'kModVersion = "([0-9.]+)').Groups[1].Value
-if (-not $ver) { throw 'kModVersion not found in version.h' }
+# The mod version is the workspace version in Cargo.toml (src/version.rs reads it).
+$ver = [regex]::Match((Get-Content (Join-Path $root 'Cargo.toml') -Raw),
+                      '(?m)^version = "([0-9.]+)"').Groups[1].Value
+if (-not $ver) { throw 'version not found in Cargo.toml' }
 
 $dist = Join-Path $root 'dist'
 $stage = Join-Path $dist "InfiniteTogether-$ver"
@@ -21,7 +23,7 @@ if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 if (Test-Path $zip) { Remove-Item $zip -Force }
 New-Item -ItemType Directory -Force $stage | Out-Null
 
-$rel = Join-Path $root 'build\Release'
+$rel = Join-Path $root 'target\i686-pc-windows-msvc\release'
 Copy-Item (Join-Path $rel 'dinput8.dll'), (Join-Path $rel 'dinput8.pdb') $stage
 foreach ($f in 'common.ps1', 'install.ps1', 'uninstall.ps1', 'firewall.ps1', 'Install.cmd', 'Uninstall.cmd', 'Firewall.cmd') {
   Copy-Item (Join-Path $PSScriptRoot $f) $stage

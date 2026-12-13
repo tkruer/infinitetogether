@@ -1,0 +1,7 @@
+# BioShockInfinite.exe (Legacy Edition) is 32-bit, so the mod is too.
+[build]
+target = "i686-pc-windows-msvc"
+
+# Static CRT (the CMake build used /MT): the DLL has no runtime dependency of its own.
+[target.i686-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

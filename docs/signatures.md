@@ -8,7 +8,7 @@ Re-verify after a patch with:
 python -I tools\recon\sigtest.py "C:\Program Files (x86)\Steam\steamapps\common\BioShock Infinite\Binaries\Win32\BioShockInfinite.exe"
 ```
 
-A signature is accepted when **every** match decodes the same absolute operand, because inlined copies are expected. It is then validated structurally before use. If all signatures fail, the code falls back to a `.data` structural scan (`names.cpp` / `objects.cpp`).
+A signature is accepted when **every** match decodes the same absolute operand, because inlined copies are expected. It is then validated structurally before use. If all signatures fail, the code falls back to a `.data` structural scan (`names.rs` / `objects.rs`).
 
 | Name | Pattern | Operand | Resolves to | Matches | Derivation |
 |---|---|---|---|---|---|
@@ -20,7 +20,7 @@ A signature is accepted when **every** match decodes the same absolute operand, 
 The DLL logs the raw xref sites of both globals on every start (`xref GNames …` lines), so new signatures can be derived quickly after a patch.
 
 ## UObject::ProcessEvent (behavioural, no byte signature)
-No RTTI in this exe, so `game/game_thread.cpp` identifies ProcessEvent by behaviour at runtime (recon script: `tools/recon/find_processevent.py`, game must be running):
+No RTTI in this exe, so `game/game_thread.rs` identifies ProcessEvent by behaviour at runtime (recon script: `tools/recon/find_processevent.py`, game must be running):
 
 | Step | Test | Result on CL 29795 |
 |---|---|---|
