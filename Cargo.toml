@@ -1,0 +1,85 @@
+# InfiniteTogether: 2-player co-op mod for BioShock Infinite: Legacy Edition.
+#
+# The root package is the mod itself, built as dinput8.dll (32-bit, like the game).
+# `net` is the game-independent co-op transport, shared with tools/fakepeer.
+# Build: `cargo build --release` (the default target is i686-pc-windows-msvc, see
+# .cargo/config.toml). Output: target\i686-pc-windows-msvc\release\dinput8.dll (+ .pdb).
+
+[workspace]
+members = [".", "net", "tools/fakepeer"]
+resolver = "3"
+
+[workspace.package]
+version = "0.5.0"
+edition = "2024"
+rust-version = "1.97.1"
+license = "MIT"
+publish = false
+
+# Third-party code is pinned to exact versions (Cargo.lock is committed as well).
+[workspace.dependencies]
+it-net = { path = "net" }
+rusty_enet = "=0.4.1"
+windows = "=0.101.0"
+
+[package]
+name = "infinitetogether"
+description = "2-player co-op mod for BioShock Infinite: Legacy Edition (dinput8.dll proxy)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+# The game loads dinput8.dll from its own folder: the output file must have that name.
+name = "dinput8"
+path = "src/lib.rs"
+crate-type = ["cdylib"]
+
+[dependencies]
+it-net.workspace = true
+
+# The mod only exists for the 32-bit Windows game. On other targets the crate compiles to an
+# empty library, so the pure parts (interpolation) can still be unit-tested anywhere.
+[target.'cfg(all(windows, target_arch = "x86"))'.dependencies]
+# MinHook (C, built by the crate with cc).
+minhook = "=0.9.0"
+
+[build-dependencies]
+# Compiles the vendored Dear ImGui 1.91.5 and its official Win32/DX11 backends (build.rs).
+cc = "=1.14.0"
+
+[target.'cfg(all(windows, target_arch = "x86"))'.dependencies.windows]
+workspace = true
+features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Gdi",
+    "Win32_Graphics_Direct3D11",
+    "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_Security_Cryptography",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_IO",
+    "Win32_System_Kernel",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_System_ProcessStatus",
+    "Win32_System_SystemInformation",
+    "Win32_System_SystemServices",
+    "Win32_System_Threading",
+    "Win32_System_WindowsProgramming",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+]
+
+[profile.release]
+# Keep full debug info: MSVC writes dinput8.pdb next to the DLL (crash addresses -> source).
+debug = "full"
+codegen-units = 1
+
+[profile.dev]
+# The game is unplayable with an unoptimized mod in its hot paths (ProcessEvent).
+opt-level = 1

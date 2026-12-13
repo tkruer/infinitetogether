@@ -1,7 +1,7 @@
 <#
   Installs InfiniteTogether into BioShock Infinite. Adds files only; never modifies game files.
   - Copies dinput8.dll (+ .pdb) into <GameDir>\Binaries\Win32: from the script's own folder
-    (release zip), else from build\Release (dev checkout).
+    (release zip), else from target\i686-pc-windows-msvc\release (dev checkout).
   - Finds the game in any Steam library unless -GameDir is given.
   - If a dinput8.dll already exists there that is not ours (e.g. ReShade/ASI loader), it is
     moved to dinput8_chain.dll (our proxy forwards to it) and backed up as
@@ -17,7 +17,7 @@ $ErrorActionPreference = 'Stop'
 
 if (-not $BuildDir) {
   $BuildDir = if (Test-Path (Join-Path $PSScriptRoot 'dinput8.dll')) { $PSScriptRoot }
-              else { Join-Path $PSScriptRoot '..\build\Release' }
+              else { Join-Path $PSScriptRoot '..\target\i686-pc-windows-msvc\release' }
 }
 $GameDir = Find-GameDir $GameDir
 
@@ -25,7 +25,7 @@ $bin = Join-Path $GameDir 'Binaries\Win32'
 $exe = Join-Path $bin 'BioShockInfinite.exe'
 if (-not (Test-Path $exe)) { throw "BioShockInfinite.exe not found in $bin" }
 $src = Join-Path $BuildDir 'dinput8.dll'
-if (-not (Test-Path $src)) { throw "Build output not found: $src (build Release first)" }
+if (-not (Test-Path $src)) { throw "Build output not found: $src (run 'cargo build --release' first)" }
 Assert-GameClosed
 # Files from a downloaded zip carry the internet "Mark of the Web"; clear it on what we copy.
 Get-ChildItem $BuildDir -Filter 'dinput8.*' | Unblock-File -ErrorAction SilentlyContinue

@@ -1,0 +1,15 @@
+[package]
+name = "fakepeer"
+description = "Stand-alone fake co-op player for testing the mod's networking with one game"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "fakepeer"
+path = "src/main.rs"
+
+[dependencies]
+it-net.workspace = true

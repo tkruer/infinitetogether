@@ -24,7 +24,7 @@ Long-term reverse-engineering project. Host-authoritative co-op, modelled on
 - **Still 32-bit.** Machine `0x14C` (x86), PE32, ImageBase `0x400000`, Large Address Aware.
 - **ASLR is on** (`DYNAMIC_BASE`) and so is NX. CFG is *not* enabled: there is a `.gfids` section, but the `GUARD_CF` flag is off. Every address must be taken relative to the module base. Never hardcode VAs.
 - **Rebuilt with a modern MSVC** (linker 14.x, imports `MSVCP140`/`VCRUNTIME140`/UCRT). The 2013 build used an older CRT, so code generation differs throughout. **Every pre-2026 offset and byte pattern should be treated as invalid.**
-- ⇒ Our DLL is **Win32 (x86)**, built with MSVC v143, `/MT`.
+- ⇒ Our DLL is **Win32 (x86)** with a static CRT. Built with MSVC v143 `/MT` up to 0.5.0 (C++); since the Rust port (below) with Rust 1.97.1 for `i686-pc-windows-msvc`, `+crt-static`.
 
 ### Rendering
 - `d3d9.dll` is imported statically (`Direct3DCreate9`, `D3DPERF_*`).
@@ -157,6 +157,13 @@ Goal: a visible puppet for the other player on each PC, moving smoothly in the C
     - The net State health field shows 800/1600 instead of health/shield-like values: the stat loop lets `Health` override `XHealth`. Cosmetic until Phase 5.
     - The first `puppet::Resolve()` stalls the sampler thread for about 2 s (reflection lookups with logging).
 
+### Rust port (2026-12-13)
+The C++ code base was rewritten in Rust with the same behaviour, protocol and version (0.5.0, Phase 4); no features were added. File and function names in the entries above refer to the C++ sources: each `foo.cpp/.h` is now `foo.rs` in the same folder (functions in `snake_case`), `src/core/version.h` is `src/version.rs`, `src/net` is the `net` crate (`it-net`), and the unit tests (`interp`, crash logging) are `#[cfg(test)]` modules next to their code. Build: `cargo build --release` (see CLAUDE.md).
+- Dependencies: `windows` 0.101.0, `minhook` 0.9.0 (MinHook 1.3.4; the C++ build used 1.3.3), `rusty_enet` 0.4.1 (ENet 1.3.18 in Rust, same as the C++ pin), Dear ImGui 1.91.5 vendored in `third_party/imgui` with a C shim (`src/ui/imgui_shim.cpp`).
+- Wire format checked byte for byte against the C++ encoder (20,004 fuzzed messages, 0 differences), and the C++ fakepeer and the Rust fakepeer exchanged state both ways (101/101 packets each, "player left" seen).
+- Tested on Linux with a MinGW build under Wine: the unit tests pass, and a stand-in game exe loaded the DLL (proxying, DirectInput hooks and blocking, D3D11 hooks, overlay with all tabs, Host, a fakepeer joined, ResizeBuffers). Signature scans failed soft there, as expected without the real exe.
+- **Not yet verified:** the MSVC build itself and a run in the real game. Do both before relying on it: the build on the Windows PC, then the Phase 4 checks (overlay, Host/Join, puppet in the CitC hub).
+
 
 ## 2. Old vs. Legacy target
 
@@ -207,7 +214,7 @@ BioShockInfinite.exe (host)                 BioShockInfinite.exe (client)
 - **Tick hook:** run all game access on the game thread (via ProcessEvent or a known Tick function). Never touch UObjects from the network thread. Use lock-free queues between threads.
 - **Network:** ENet over UDP, direct IP and port, 20–30 Hz snapshots with interpolation. Steam networking comes later (GameNetworkingSockets/Steam P2P), separately and only on request.
 - **Internet play goes over Tailscale, not port forwarding** (user decision, 2026-12-11). Both PCs run Tailscale in the same tailnet (or the host shares their machine with the friend). The joiner connects to the host's Tailscale address (100.x.y.z, or its MagicDNS name: `Join` resolves host names). So there is no router setup, the host's real IP is never exposed, and NAT traversal is Tailscale's job. Consequences for the mod:
-  - ENet's packet size is capped at 1200 bytes (`net.cpp`), below Tailscale's 1280-byte tunnel MTU.
+  - ENet's packet size is capped at 1200 bytes (`MTU` in `net/src/lib.rs`), below Tailscale's 1280-byte tunnel MTU.
   - The overlay should show the host's Tailscale address (a local IPv4 in 100.64.0.0/10) so they can read it out.
   - The Windows Firewall rule for the game must also cover the Tailscale adapter, which Windows may classify as a Public network.
   - If Tailscale can't connect directly, it relays through DERP, which adds latency. Check with `tailscale ping <host>` ("via DERP" vs a direct address). The 8 s peer timeout has room for that.

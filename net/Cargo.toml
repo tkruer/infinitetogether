@@ -1,0 +1,24 @@
+[package]
+name = "it-net"
+description = "InfiniteTogether co-op transport: ENet over UDP, one remote player (game-independent)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "it_net"
+
+[dependencies]
+# ENet 1.3.18 (commit 2662c0d), transpiled to Rust: same wire format as the C library.
+rusty_enet.workspace = true
+
+[target.'cfg(windows)'.dependencies.windows]
+workspace = true
+features = [
+    "Win32_Foundation",
+    "Win32_NetworkManagement_IpHelper",
+    "Win32_NetworkManagement_Ndis",
+    "Win32_Networking_WinSock",
+]
